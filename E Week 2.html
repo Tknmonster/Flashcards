@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0f172a">
+<title>ECO10005 — Week 2</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+:root{--bg:#0f172a;--sur:#1e293b;--sur2:#263348;--bdr:#334155;--tx:#f1f5f9;--mu:#94a3b8;--hi:#64748b;--mono:'Courier New',monospace}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:var(--bg);color:var(--tx);min-height:100vh;display:flex;flex-direction:column}
+.topbar{background:var(--sur);border-bottom:1px solid var(--bdr);padding:14px 16px 12px;position:sticky;top:0;z-index:10}
+.app-title{font-size:16px;font-weight:700;color:var(--tx);margin-bottom:2px}
+.app-sub{font-size:12px;color:var(--mu);margin-bottom:10px}
+.prow{display:flex;align-items:center;gap:10px}
+.ptrack{flex:1;height:5px;background:var(--bdr);border-radius:3px;overflow:hidden}
+.pfill{height:100%;background:#3b82f6;border-radius:3px;transition:width .2s}
+.plbl{font-size:12px;color:var(--mu);min-width:48px;text-align:right}
+.chips{display:flex;gap:6px;overflow-x:auto;padding:10px 16px;background:var(--bg);border-bottom:1px solid var(--bdr);scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex-shrink:0;font-size:12px;padding:6px 14px;border-radius:20px;border:1px solid var(--bdr);background:var(--sur);color:var(--mu);cursor:pointer}
+.chip.on{background:#1d4ed8;color:#fff;border-color:#1d4ed8;font-weight:700}
+.main{flex:1;padding:16px;display:flex;flex-direction:column;gap:14px;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.card{background:var(--sur);border:1px solid var(--bdr);border-radius:16px;overflow:hidden;cursor:pointer}
+.card-q{padding:22px 18px 18px}
+.badge{display:inline-block;font-size:11px;font-weight:700;padding:4px 12px;border-radius:20px;margin-bottom:14px}
+.qtext{font-size:18px;font-weight:700;line-height:1.45;color:var(--tx)}
+.qfooter{display:flex;justify-content:space-between;align-items:center;padding:12px 18px;border-top:1px solid var(--bdr)}
+.qhint{font-size:12px;color:var(--hi)}
+.qlbl{font-size:11px;color:var(--hi);text-transform:uppercase;letter-spacing:.5px}
+.card-a{display:none;padding:18px 18px 20px;border-top:2px solid #1d4ed8;background:var(--sur2)}
+.card-a.show{display:block}
+.atext{font-size:14px;line-height:1.75;color:var(--tx)}
+.atext b{font-weight:700;color:#93c5fd}
+.formula{display:block;background:#0f172a;border:1px solid #334155;border-radius:8px;padding:10px 14px;margin:10px 0;font-family:var(--mono);font-size:13px;color:#67e8f9;white-space:pre-wrap;word-break:break-all}
+.tbl-wrap{overflow-x:auto;margin:10px 0;border-radius:8px;border:1px solid var(--bdr)}
+table{border-collapse:collapse;width:100%;font-size:12px;min-width:240px}
+th{background:#263348;color:var(--mu);font-weight:700;padding:7px 10px;text-align:left;border-bottom:1px solid var(--bdr)}
+td{padding:6px 10px;border-bottom:1px solid var(--bdr);color:var(--tx)}
+tr:last-child td{border-bottom:none}
+tr:nth-child(even) td{background:#1a2437}
+.diag{display:block;margin:12px auto;max-width:100%}
+.navbar{display:flex;gap:8px;padding:12px 16px;padding-bottom:max(12px,env(safe-area-inset-bottom));background:var(--sur);border-top:1px solid var(--bdr);position:sticky;bottom:0}
+.nbtn{flex:1;padding:15px 8px;border-radius:12px;border:1px solid var(--bdr);background:var(--sur2);color:var(--tx);font-size:15px;font-weight:600;cursor:pointer;min-height:54px;-webkit-appearance:none}
+.nbtn:disabled{opacity:.3}
+.nbtn.flip{background:#1d4ed8;border-color:#1d4ed8;color:#fff;flex:1.5}
+</style>
+</head>
+<body>
+<div class="topbar">
+  <div class="app-title">ECO10005 — Week 2</div>
+  <div class="app-sub">Market Forces: Demand, Supply &amp; Equilibrium</div>
+  <div class="prow">
+    <div class="ptrack"><div class="pfill" id="pbar"></div></div>
+    <div class="plbl" id="plbl">1 / 1</div>
+  </div>
+</div>
+<div class="chips" id="chips"></div>
+<div class="main" id="main"></div>
+<div class="navbar">
+  <button class="nbtn" id="bPrev" onclick="go(-1)">&#8592;</button>
+  <button class="nbtn flip" onclick="toggleAnswer()">Show Answer</button>
+  <button class="nbtn" id="bNext" onclick="go(1)">&#8594;</button>
+</div>
+
+<script>
+function f(s){return '<span class="formula">'+s+'</span>'}
+function tbl(hs,rows){return '<div class="tbl-wrap"><table><thead><tr>'+hs.map(function(h){return'<th>'+h+'</th>'}).join('')+'</tr></thead><tbody>'+rows.map(function(r){return'<tr>'+r.map(function(c){return'<td>'+c+'</td>'}).join('')+'</tr>'}).join('')+'</tbody></table></div>'}
+
+var demandSVG='<svg class="diag" width="100%" viewBox="0 0 260 185" aria-label="Downward-sloping demand curve"><line x1="30" y1="10" x2="30" y2="165" stroke="#334155" stroke-width="1"/><line x1="30" y1="165" x2="245" y2="165" stroke="#334155" stroke-width="1"/><line x1="40" y1="20" x2="220" y2="158" stroke="#3b82f6" stroke-width="2.5"/><text x="222" y="162" font-size="12" fill="#93c5fd" font-family="sans-serif">D</text><line x1="30" y1="65" x2="105" y2="65" stroke="#f87171" stroke-width="1" stroke-dasharray="4,3"/><line x1="105" y1="65" x2="105" y2="165" stroke="#f87171" stroke-width="1" stroke-dasharray="4,3"/><line x1="30" y1="115" x2="165" y2="115" stroke="#4ade80" stroke-width="1" stroke-dasharray="4,3"/><line x1="165" y1="115" x2="165" y2="165" stroke="#4ade80" stroke-width="1" stroke-dasharray="4,3"/><text x="32" y="62" font-size="10" fill="#fca5a5" font-family="sans-serif">P&#8321;</text><text x="32" y="112" font-size="10" fill="#86efac" font-family="sans-serif">P&#8322;</text><text x="98" y="178" font-size="10" fill="#fca5a5" font-family="sans-serif">Q&#8321;</text><text x="158" y="178" font-size="10" fill="#86efac" font-family="sans-serif">Q&#8322;</text><text x="8" y="95" font-size="10" fill="#64748b" transform="rotate(-90,18,95)" font-family="sans-serif">Price</text><text x="72" y="150" font-size="9" fill="#64748b" font-family="sans-serif">Price &#8595; &#8594; Qty &#8593;</text></svg>';
+
+var demandShiftSVG='<svg class="diag" width="100%" viewBox="0 0 260 185" aria-label="Demand curve shifting right and left"><line x1="30" y1="10" x2="30" y2="165" stroke="#334155" stroke-width="1"/><line x1="30" y1="165" x2="245" y2="165" stroke="#334155" stroke-width="1"/><line x1="5" y1="25" x2="148" y2="155" stroke="#f87171" stroke-width="1.5" stroke-dasharray="5,3"/><text x="150" y="158" font-size="9" fill="#fca5a5" font-family="sans-serif">D&#8320; (decrease)</text><line x1="35" y1="25" x2="185" y2="158" stroke="#475569" stroke-width="1.5" stroke-dasharray="5,3"/><text x="187" y="162" font-size="10" fill="#64748b" font-family="sans-serif">D&#8321;</text><line x1="75" y1="25" x2="225" y2="158" stroke="#3b82f6" stroke-width="2.5"/><text x="227" y="162" font-size="9" fill="#93c5fd" font-family="sans-serif">D&#8322; (increase)</text><text x="150" y="68" font-size="10" fill="#93c5fd" font-family="sans-serif">&#8594; Increase</text><text x="22" y="98" font-size="10" fill="#fca5a5" font-family="sans-serif">&#8592; Decrease</text><text x="8" y="95" font-size="10" fill="#64748b" transform="rotate(-90,18,95)" font-family="sans-serif">Price</text></svg>';
+
+var supplySVG='<svg class="diag" width="100%" viewBox="0 0 260 185" aria-label="Upward-sloping supply curve"><line x1="30" y1="10" x2="30" y2="165" stroke="#334155" stroke-width="1"/><line x1="30" y1="165" x2="245" y2="165" stroke="#334155" stroke-width="1"/><line x1="40" y1="158" x2="220" y2="20" stroke="#34d399" stroke-width="2.5"/><text x="222" y="24" font-size="12" fill="#5eead4" font-family="sans-serif">S</text><text x="8" y="95" font-size="10" fill="#64748b" transform="rotate(-90,18,95)" font-family="sans-serif">Price</text><text x="72" y="148" font-size="9" fill="#64748b" font-family="sans-serif">Price &#8593; &#8594; Qty supplied &#8593;</text></svg>';
+
+var eqSVG='<svg class="diag" width="100%" viewBox="0 0 270 195" aria-label="Equilibrium where supply and demand intersect"><line x1="30" y1="10" x2="30" y2="172" stroke="#334155" stroke-width="1"/><line x1="30" y1="172" x2="255" y2="172" stroke="#334155" stroke-width="1"/><line x1="40" y1="25" x2="225" y2="165" stroke="#3b82f6" stroke-width="2"/><text x="227" y="169" font-size="11" fill="#93c5fd" font-family="sans-serif">D</text><line x1="40" y1="165" x2="225" y2="25" stroke="#34d399" stroke-width="2"/><text x="227" y="29" font-size="11" fill="#5eead4" font-family="sans-serif">S</text><circle cx="132" cy="95" r="5" fill="#f87171"/><line x1="30" y1="95" x2="132" y2="95" stroke="#f87171" stroke-width="1" stroke-dasharray="3,2"/><line x1="132" y1="95" x2="132" y2="172" stroke="#f87171" stroke-width="1" stroke-dasharray="3,2"/><text x="32" y="92" font-size="10" fill="#fca5a5" font-family="sans-serif">P*</text><text x="125" y="185" font-size="10" fill="#fca5a5" font-family="sans-serif">Q*</text><text x="136" y="96" font-size="10" fill="#fca5a5" font-family="sans-serif">Equilibrium</text><text x="48" y="50" font-size="9" fill="#fcd34d" font-family="sans-serif">Surplus above P*</text><text x="48" y="148" font-size="9" fill="#93c5fd" font-family="sans-serif">Shortage below P*</text><text x="8" y="95" font-size="10" fill="#64748b" transform="rotate(-90,18,95)" font-family="sans-serif">Price</text></svg>';
+
+var eqDemandShiftSVG='<svg class="diag" width="100%" viewBox="0 0 270 195" aria-label="Demand increases pushing equilibrium up and right"><line x1="30" y1="10" x2="30" y2="172" stroke="#334155" stroke-width="1"/><line x1="30" y1="172" x2="255" y2="172" stroke="#334155" stroke-width="1"/><line x1="40" y1="165" x2="225" y2="25" stroke="#34d399" stroke-width="2"/><text x="227" y="29" font-size="11" fill="#5eead4" font-family="sans-serif">S</text><line x1="28" y1="28" x2="205" y2="162" stroke="#475569" stroke-width="1.5" stroke-dasharray="5,3"/><text x="207" y="166" font-size="10" fill="#64748b" font-family="sans-serif">D&#8321;</text><line x1="68" y1="28" x2="245" y2="162" stroke="#3b82f6" stroke-width="2"/><text x="247" y="166" font-size="10" fill="#93c5fd" font-family="sans-serif">D&#8322;</text><circle cx="116" cy="106" r="4" fill="#64748b"/><line x1="30" y1="106" x2="116" y2="106" stroke="#64748b" stroke-width="1" stroke-dasharray="3,2"/><line x1="116" y1="106" x2="116" y2="172" stroke="#64748b" stroke-width="1" stroke-dasharray="3,2"/><circle cx="154" cy="74" r="4" fill="#3b82f6"/><line x1="30" y1="74" x2="154" y2="74" stroke="#3b82f6" stroke-width="1" stroke-dasharray="3,2"/><line x1="154" y1="74" x2="154" y2="172" stroke="#3b82f6" stroke-width="1" stroke-dasharray="3,2"/><text x="32" y="103" font-size="9" fill="#94a3b8" font-family="sans-serif">P&#8321;*</text><text x="32" y="71" font-size="9" fill="#93c5fd" font-family="sans-serif">P&#8322;* &#8593;</text><text x="109" y="185" font-size="9" fill="#94a3b8" font-family="sans-serif">Q&#8321;*</text><text x="147" y="185" font-size="9" fill="#93c5fd" font-family="sans-serif">Q&#8322;* &#8593;</text><text x="8" y="95" font-size="10" fill="#64748b" transform="rotate(-90,18,95)" font-family="sans-serif">Price</text></svg>';
+
+var eqSupplyShiftSVG='<svg class="diag" width="100%" viewBox="0 0 270 195" aria-label="Supply increases pushing price down and quantity up"><line x1="30" y1="10" x2="30" y2="172" stroke="#334155" stroke-width="1"/><line x1="30" y1="172" x2="255" y2="172" stroke="#334155" stroke-width="1"/><line x1="28" y1="28" x2="215" y2="162" stroke="#3b82f6" stroke-width="2"/><text x="217" y="166" font-size="11" fill="#93c5fd" font-family="sans-serif">D</text><line x1="40" y1="165" x2="205" y2="30" stroke="#475569" stroke-width="1.5" stroke-dasharray="5,3"/><text x="207" y="34" font-size="10" fill="#64748b" font-family="sans-serif">S&#8321;</text><line x1="90" y1="165" x2="252" y2="30" stroke="#34d399" stroke-width="2"/><text x="254" y="34" font-size="10" fill="#5eead4" font-family="sans-serif">S&#8322;</text><circle cx="120" cy="104" r="4" fill="#64748b"/><line x1="30" y1="104" x2="120" y2="104" stroke="#64748b" stroke-width="1" stroke-dasharray="3,2"/><line x1="120" y1="104" x2="120" y2="172" stroke="#64748b" stroke-width="1" stroke-dasharray="3,2"/><circle cx="158" cy="128" r="4" fill="#34d399"/><line x1="30" y1="128" x2="158" y2="128" stroke="#34d399" stroke-width="1" stroke-dasharray="3,2"/><line x1="158" y1="128" x2="158" y2="172" stroke="#34d399" stroke-width="1" stroke-dasharray="3,2"/><text x="32" y="101" font-size="9" fill="#94a3b8" font-family="sans-serif">P&#8321;*</text><text x="32" y="126" font-size="9" fill="#5eead4" font-family="sans-serif">P&#8322;* &#8595;</text><text x="113" y="185" font-size="9" fill="#94a3b8" font-family="sans-serif">Q&#8321;*</text><text x="151" y="185" font-size="9" fill="#5eead4" font-family="sans-serif">Q&#8322;* &#8593;</text><text x="8" y="95" font-size="10" fill="#64748b" transform="rotate(-90,18,95)" font-family="sans-serif">Price</text></svg>';
+
+var CATS={"Demand":["#1e3a5f","#93c5fd"],"Supply":["#0f3d35","#5eead4"],"Equilibrium":["#2e1f5e","#c4b5fd"],"Behavioural":["#4a1f14","#fca5a5"]};
+
+var cards=[
+  {cat:"Demand",q:"What is quantity demanded and the law of demand? What is ceteris paribus?",
+   a:"<b>Quantity demanded</b> = the amount a consumer is <b>willing and able</b> to buy at a given price.<br><br><b>Law of demand:</b> holding everything else constant, when price <b>falls</b>, qty demanded <b>rises</b>; when price <b>rises</b>, qty demanded <b>falls</b>."+f("Price \u2191 \u2192 Qty demanded \u2193\nPrice \u2193 \u2192 Qty demanded \u2191")+demandSVG+"<b>Ceteris paribus</b> = 'all else being equal' — all other variables held constant so we can isolate the effect of price alone.<br><br><b>Market demand</b> = the sum of all individual consumers' demand."},
+  {cat:"Demand",q:"Why does the law of demand hold? (the substitution and income effects)",
+   a:"<b>Substitution effect:</b> when a good's price rises it becomes <b>more expensive relative to substitutes</b>, so consumers switch away. (Purchasing power held constant.)<br><br><b>Income effect:</b> when price rises, the consumer's <b>purchasing power falls</b> — their income buys less, so they buy less of the now-pricier good.<br><br>Both effects work in the same direction, explaining why the demand curve slopes downward."},
+  {cat:"Demand",q:"What are the five variables that shift the demand curve?",
+   a:"A <b>shift</b> = more or less demanded at every price."+demandShiftSVG+tbl(["Variable","Demand increases (right)","Demand decreases (left)"],[["Income — normal good","Income rises","Income falls"],["Income — inferior good","Income falls","Income rises"],["Price of substitute","Substitute price rises","Substitute price falls"],["Price of complement","Complement price falls","Complement price rises"],["Tastes","Fashion toward good","Fashion away from good"],["Population","Population grows","Population shrinks"],["Expected future price","Price expected to rise","Price expected to fall"]])},
+  {cat:"Demand",q:"Normal vs inferior goods, and substitutes vs complements?",
+   a:"<b>Normal good:</b> demand <b>increases as income rises</b>. Example: restaurant meals, new cars.<br><b>Inferior good:</b> demand <b>increases as income falls</b> — consumers switch to better options when richer. Example: instant noodles, bus travel.<br><br><b>Substitutes:</b> goods used for the <b>same purpose</b>. Higher price of one \u2192 more demand for the other. Example: Pepsi and Coke.<br><b>Complements:</b> goods <b>used together</b>. Higher price of one \u2192 less demand for the other. Example: cars and petrol."},
+  {cat:"Demand",q:"Change in demand vs change in quantity demanded — what is the critical difference?",
+   a:"<b>Change in quantity demanded</b> = a <b>movement along</b> the existing demand curve.<br>Caused <b>only</b> by a change in the <b>good's own price</b>.<br><br><b>Change in demand</b> = a <b>shift of the entire curve</b>.<br>Caused by anything other than the good's own price — income, tastes, population, related goods' prices, expectations.<br><br><b>Exam tip:</b> if coffee's own price changes \u2192 quantity demanded changes. If income changes \u2192 <em>demand</em> for coffee changes (curve shifts)."},
+  {cat:"Supply",q:"What is the law of supply, and what shifts the supply curve?",
+   a:"<b>Quantity supplied</b> = the amount a firm is <b>willing and able</b> to supply at a given price.<br><br><b>Law of supply:</b> holding everything else constant, price <b>rises</b> \u2192 qty supplied <b>rises</b>; price <b>falls</b> \u2192 qty supplied <b>falls</b>."+f("Price \u2191 \u2192 Qty supplied \u2191\nPrice \u2193 \u2192 Qty supplied \u2193")+supplySVG+"<b>Supply shifts</b> when these change: input prices, technology, number of firms, prices of substitutes in production, expected future prices.<br><br><b>Change in quantity supplied</b> = movement <em>along</em> the curve. <b>Change in supply</b> = entire curve shifts."},
+  {cat:"Supply",q:"Supply shift table — which direction does each variable push supply?",
+   a:tbl(["Variable","Supply increases (right)","Supply decreases (left)"],[["Input prices (wages, materials)","Input prices fall","Input prices rise"],["Technology","Technology improves","(rare)"],["Substitutes in production","Sub-good price falls","Sub-good price rises"],["Number of firms","More firms enter","Firms exit market"],["Expected future price","Price expected to fall (sell now)","Price expected to rise (hold back)"]])+"<br><b>Key rule:</b> anything that lowers production costs shifts supply <b>right</b>; higher costs shift it <b>left</b>."},
+  {cat:"Equilibrium",q:"What is market equilibrium, and what causes surplus or shortage?",
+   a:eqSVG+"<b>Equilibrium</b> = qty demanded = qty supplied. Market clears at P* and Q*.<br><br><b>Price above P* \u2192 Surplus:</b> unsold stock piles up \u2192 firms cut prices \u2192 back to P*.<br><br><b>Price below P* \u2192 Shortage:</b> consumers compete for scarce goods \u2192 price bid up \u2192 back to P*.<br><br>Markets self-correct — price acts as a signal that automatically moves the market back to equilibrium."},
+  {cat:"Equilibrium",q:"Increase in demand \u2192 what happens to equilibrium?",
+   a:eqDemandShiftSVG+"When demand <b>increases</b> (curve shifts right):<br><br>At old P*, qty demanded now exceeds qty supplied \u2192 a <b>shortage</b> emerges \u2192 price rises."+f("D shifts right  \u2192  P* rises \u2191  and  Q* rises \u2191")+"<b>Reverse:</b> demand decreases (D shifts left) \u2192 P* falls and Q* falls."},
+  {cat:"Equilibrium",q:"Increase in supply \u2192 what happens to equilibrium?",
+   a:eqSupplyShiftSVG+"When supply <b>increases</b> (curve shifts right):<br><br>At old P*, qty supplied now exceeds qty demanded \u2192 a <b>surplus</b> emerges \u2192 price falls."+f("S shifts right  \u2192  P* falls \u2193  and  Q* rises \u2191")+"<b>Reverse:</b> supply decreases (S shifts left) \u2192 P* rises and Q* falls."},
+  {cat:"Equilibrium",q:"Complete summary: how do demand and supply shifts affect equilibrium?",
+   a:tbl(["Event","Equilibrium price P*","Equilibrium quantity Q*"],[["Demand increases (D right)","Rises \u2191","Rises \u2191"],["Demand decreases (D left)","Falls \u2193","Falls \u2193"],["Supply increases (S right)","Falls \u2193","Rises \u2191"],["Supply decreases (S left)","Rises \u2191","Falls \u2193"]])+"<br>When both curves shift simultaneously, the direction of one variable may be <b>ambiguous</b> depending on the relative size of each shift."},
+  {cat:"Behavioural",q:"What is behavioural economics, and what are the three common decision-making errors?",
+   a:"<b>Behavioural economics</b> = the study of situations where people act in ways that are <b>not economically rational</b>. It blends economics with psychology.<br><br>Three common mistakes:<br>1. Counting monetary costs but <b>ignoring non-monetary opportunity costs</b>.<br>2. <b>Failing to ignore sunk costs</b> — letting past spending influence future decisions.<br>3. Being <b>overly optimistic</b> about future behaviour (present bias)."},
+  {cat:"Behavioural",q:"What is a sunk cost, the endowment effect, and present bias?",
+   a:"<b>Sunk cost</b> = a cost <b>already paid and non-recoverable</b>. A rational person <b>ignores it</b> — only future costs and benefits matter.<br>Example: You paid $30 for a concert ticket but feel ill. The $30 is gone either way — go only if tonight's experience is worth it.<br><br><b>Endowment effect</b> = people are <b>unwilling to sell something they own</b> even when offered more than they'd pay for it — owning inflates perceived value.<br><br><b>Present bias</b> = people <b>overvalue current pleasure</b> and undervalue future benefits \u2192 \"I'll start the diet next week\" never happens. Businesses exploit this with gym memberships and buy-now-pay-later schemes."}
+];
+
+var deck=cards.map(function(_,i){return i}),pos=0,showing=false,activeCat="All";
+var allCats=["All"].concat(cards.map(function(c){return c.cat}).filter(function(v,i,a){return a.indexOf(v)===i}));
+function renderChips(){
+  var el=document.getElementById("chips");el.innerHTML="";
+  allCats.forEach(function(c){
+    var cnt=c==="All"?cards.length:cards.filter(function(x){return x.cat===c}).length;
+    var btn=document.createElement("div");btn.className="chip"+(c===activeCat?" on":"");btn.textContent=c+" ("+cnt+")";
+    btn.onclick=function(){activeCat=c;deck=cards.map(function(_,i){return i}).filter(function(i){return c==="All"||cards[i].cat===c});pos=0;showing=false;renderChips();renderCard();};
+    el.appendChild(btn);
+  });
+}
+function badgeStyle(cat){var c=CATS[cat]||["#1e2738","#cbd5e1"];return "background:"+c[0]+";color:"+c[1]}
+function renderCard(){
+  var cd=cards[deck[pos]];var bs=badgeStyle(cd.cat);
+  var flipLbl=document.querySelector(".nbtn.flip");if(flipLbl)flipLbl.textContent=showing?"Hide Answer":"Show Answer";
+  document.getElementById("plbl").textContent=(pos+1)+" / "+deck.length;
+  document.getElementById("pbar").style.width=(((pos+1)/deck.length)*100).toFixed(1)+"%";
+  document.getElementById("bPrev").disabled=pos===0;document.getElementById("bNext").disabled=pos===deck.length-1;
+  document.getElementById("main").innerHTML='<div class="card" onclick="toggleAnswer()"><div class="card-q"><span class="badge" style="'+bs+'">'+cd.cat+'</span><div class="qtext">'+cd.q+'</div></div><div class="qfooter"><span class="qhint">'+(showing?"Tap to hide":"Tap to reveal answer")+'</span><span class="qlbl">'+(showing?"Answer":"Question")+'</span></div><div class="card-a'+(showing?" show":"")+'"><div class="atext">'+cd.a+'</div></div></div>';
+}
+function toggleAnswer(){showing=!showing;renderCard();}
+function go(d){if(pos+d>=0&&pos+d<deck.length){pos+=d;showing=false;renderCard();}}
+var tx=0;
+document.addEventListener("touchstart",function(e){tx=e.touches[0].clientX;},{passive:true});
+document.addEventListener("touchend",function(e){var dx=e.changedTouches[0].clientX-tx;if(Math.abs(dx)>40){if(dx<0)go(1);else go(-1);}},{passive:true});
+document.addEventListener("keydown",function(e){if(e.key==="ArrowRight")go(1);else if(e.key==="ArrowLeft")go(-1);else if(e.key===" "||e.key==="Enter"){e.preventDefault();toggleAnswer();}});
+renderChips();renderCard();
+</script>
+</body>
+</html>

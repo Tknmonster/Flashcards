@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0f172a">
+<title>ECO10005 — Week 1</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+:root{--bg:#0f172a;--sur:#1e293b;--sur2:#263348;--bdr:#334155;--tx:#f1f5f9;--mu:#94a3b8;--hi:#64748b;--mono:'Courier New',monospace}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:var(--bg);color:var(--tx);min-height:100vh;display:flex;flex-direction:column}
+.topbar{background:var(--sur);border-bottom:1px solid var(--bdr);padding:14px 16px 12px;position:sticky;top:0;z-index:10}
+.app-title{font-size:16px;font-weight:700;color:var(--tx);margin-bottom:2px}
+.app-sub{font-size:12px;color:var(--mu);margin-bottom:10px}
+.prow{display:flex;align-items:center;gap:10px}
+.ptrack{flex:1;height:5px;background:var(--bdr);border-radius:3px;overflow:hidden}
+.pfill{height:100%;background:#3b82f6;border-radius:3px;transition:width .2s}
+.plbl{font-size:12px;color:var(--mu);min-width:48px;text-align:right}
+.chips{display:flex;gap:6px;overflow-x:auto;padding:10px 16px;background:var(--bg);border-bottom:1px solid var(--bdr);scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex-shrink:0;font-size:12px;padding:6px 14px;border-radius:20px;border:1px solid var(--bdr);background:var(--sur);color:var(--mu);cursor:pointer}
+.chip.on{background:#1d4ed8;color:#fff;border-color:#1d4ed8;font-weight:700}
+.main{flex:1;padding:16px;display:flex;flex-direction:column;gap:14px;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.card{background:var(--sur);border:1px solid var(--bdr);border-radius:16px;overflow:hidden;cursor:pointer}
+.card-q{padding:22px 18px 18px}
+.badge{display:inline-block;font-size:11px;font-weight:700;padding:4px 12px;border-radius:20px;margin-bottom:14px}
+.qtext{font-size:18px;font-weight:700;line-height:1.45;color:var(--tx)}
+.qfooter{display:flex;justify-content:space-between;align-items:center;padding:12px 18px;border-top:1px solid var(--bdr)}
+.qhint{font-size:12px;color:var(--hi)}
+.qlbl{font-size:11px;color:var(--hi);text-transform:uppercase;letter-spacing:.5px}
+.card-a{display:none;padding:18px 18px 20px;border-top:2px solid #1d4ed8;background:var(--sur2)}
+.card-a.show{display:block}
+.atext{font-size:14px;line-height:1.75;color:var(--tx)}
+.atext b{font-weight:700;color:#93c5fd}
+.afooter{display:flex;justify-content:space-between;align-items:center;padding:12px 18px 0;margin-top:8px;border-top:1px solid var(--bdr)}
+.formula{display:block;background:#0f172a;border:1px solid #334155;border-radius:8px;padding:10px 14px;margin:10px 0;font-family:var(--mono);font-size:13px;color:#67e8f9;white-space:pre-wrap;word-break:break-all}
+.tbl-wrap{overflow-x:auto;margin:10px 0;border-radius:8px;border:1px solid var(--bdr)}
+table{border-collapse:collapse;width:100%;font-size:12px;min-width:240px}
+th{background:#263348;color:var(--mu);font-weight:700;padding:7px 10px;text-align:left;border-bottom:1px solid var(--bdr)}
+td{padding:6px 10px;border-bottom:1px solid var(--bdr);color:var(--tx)}
+tr:last-child td{border-bottom:none}
+tr:nth-child(even) td{background:#1a2437}
+.diag{display:block;margin:12px auto;max-width:100%}
+.navbar{display:flex;gap:8px;padding:12px 16px;padding-bottom:max(12px,env(safe-area-inset-bottom));background:var(--sur);border-top:1px solid var(--bdr);position:sticky;bottom:0}
+.nbtn{flex:1;padding:15px 8px;border-radius:12px;border:1px solid var(--bdr);background:var(--sur2);color:var(--tx);font-size:15px;font-weight:600;cursor:pointer;min-height:54px;-webkit-appearance:none}
+.nbtn:disabled{opacity:.3}
+.nbtn.flip{background:#1d4ed8;border-color:#1d4ed8;color:#fff;flex:1.5}
+</style>
+</head>
+<body>
+<div class="topbar">
+  <div class="app-title">ECO10005 — Week 1</div>
+  <div class="app-sub">Foundations, PPF, Trade &amp; Market</div>
+  <div class="prow">
+    <div class="ptrack"><div class="pfill" id="pbar"></div></div>
+    <div class="plbl" id="plbl">1 / 1</div>
+  </div>
+</div>
+<div class="chips" id="chips"></div>
+<div class="main" id="main"></div>
+<div class="navbar">
+  <button class="nbtn" id="bPrev" onclick="go(-1)">&#8592;</button>
+  <button class="nbtn flip" onclick="toggleAnswer()">Show Answer</button>
+  <button class="nbtn" id="bNext" onclick="go(1)">&#8594;</button>
+</div>
+
+<script>
+function f(s){return '<span class="formula">'+s+'</span>'}
+function tbl(hs,rows){return '<div class="tbl-wrap"><table><thead><tr>'+hs.map(function(h){return'<th>'+h+'</th>'}).join('')+'</tr></thead><tbody>'+rows.map(function(r){return'<tr>'+r.map(function(c){return'<td>'+c+'</td>'}).join('')+'</tr>'}).join('')+'</tbody></table></div>'}
+
+var slopeSVG='<svg class="diag" width="100%" viewBox="0 0 240 155" aria-label="Slope diagram"><line x1="20" y1="10" x2="20" y2="140" stroke="#334155" stroke-width="1"/><line x1="20" y1="140" x2="225" y2="140" stroke="#334155" stroke-width="1"/><line x1="30" y1="115" x2="200" y2="28" stroke="#3b82f6" stroke-width="2.5"/><line x1="30" y1="115" x2="200" y2="115" stroke="#f87171" stroke-width="1.5" stroke-dasharray="4,3"/><line x1="200" y1="115" x2="200" y2="28" stroke="#4ade80" stroke-width="1.5" stroke-dasharray="4,3"/><text x="105" y="132" font-size="11" fill="#fca5a5" text-anchor="middle" font-family="sans-serif">Run (&#916;x)</text><text x="212" y="75" font-size="11" fill="#86efac" font-family="sans-serif">Rise (&#916;y)</text><text x="82" y="65" font-size="11" fill="#93c5fd" transform="rotate(-25,82,65)" font-family="sans-serif">Slope = &#916;y / &#916;x</text></svg>';
+
+var ppfSVG='<svg class="diag" width="100%" viewBox="0 0 260 185" aria-label="PPF bowed outward"><line x1="30" y1="10" x2="30" y2="165" stroke="#334155" stroke-width="1"/><line x1="30" y1="165" x2="245" y2="165" stroke="#334155" stroke-width="1"/><path d="M 40,22 Q 80,30 130,88 Q 180,142 240,162" fill="none" stroke="#3b82f6" stroke-width="2.5"/><circle cx="40" cy="22" r="4" fill="#f87171"/><circle cx="78" cy="46" r="4" fill="#f87171"/><circle cx="118" cy="87" r="4" fill="#f87171"/><circle cx="167" cy="133" r="4" fill="#f87171"/><circle cx="240" cy="162" r="4" fill="#f87171"/><text x="44" y="20" font-size="9" fill="#94a3b8" font-family="sans-serif">A (80,0)</text><text x="82" y="44" font-size="9" fill="#94a3b8" font-family="sans-serif">B (60,40)</text><text x="122" y="85" font-size="9" fill="#94a3b8" font-family="sans-serif">C (40,50)</text><text x="108" y="140" font-size="9" fill="#94a3b8" font-family="sans-serif">D (20,57)</text><text x="215" y="175" font-size="9" fill="#94a3b8" font-family="sans-serif">E (0,60)</text><text x="8" y="95" font-size="10" fill="#64748b" transform="rotate(-90,18,95)" font-family="sans-serif">Sedans</text><text x="120" y="182" font-size="10" fill="#64748b" text-anchor="middle" font-family="sans-serif">SUVs</text></svg>';
+
+var ppfGrowthSVG='<svg class="diag" width="100%" viewBox="0 0 260 185" aria-label="PPF shifting outward"><line x1="30" y1="10" x2="30" y2="165" stroke="#334155" stroke-width="1"/><line x1="30" y1="165" x2="245" y2="165" stroke="#334155" stroke-width="1"/><path d="M 38,28 Q 90,45 130,105 Q 170,148 232,165" fill="none" stroke="#475569" stroke-width="1.5" stroke-dasharray="5,3"/><path d="M 48,18 Q 108,35 155,90 Q 198,140 248,160" fill="none" stroke="#3b82f6" stroke-width="2.5"/><text x="235" y="153" font-size="10" fill="#93c5fd" font-family="sans-serif">PPF&#8322;</text><text x="215" y="170" font-size="10" fill="#64748b" font-family="sans-serif">PPF&#8321;</text><text x="90" y="78" font-size="10" fill="#86efac" font-family="sans-serif">Growth shifts outward &#8594;</text><text x="8" y="95" font-size="10" fill="#64748b" transform="rotate(-90,18,95)" font-family="sans-serif">Good X</text><text x="120" y="182" font-size="10" fill="#64748b" text-anchor="middle" font-family="sans-serif">Good Y</text></svg>';
+
+var CATS={"Foundations":["#1e3a5f","#93c5fd"],"Efficiency":["#0f3d35","#5eead4"],"Models":["#2e1f5e","#c4b5fd"],"Graphs":["#3d2a07","#fcd34d"],"PPF":["#14361f","#86efac"],"Trade":["#3d1535","#f9a8d4"],"Market":["#1e2738","#cbd5e1"]};
+
+var cards=[
+  {cat:"Foundations",q:"What is economics?",
+   a:"Economics is the study of the <b>choices</b> people and societies make to attain their <b>unlimited wants</b> given their <b>scarce resources</b>.<br><br>It examines how people decide and how they interact in <b>markets</b> — groups of buyers and sellers plus the arrangements by which they come together to trade."},
+  {cat:"Foundations",q:"What are the three key economic ideas?",
+   a:"1. <b>People are rational</b> — they weigh up costs and benefits when deciding.<br><br>2. <b>People respond to economic incentives</b> — change the reward or penalty and behaviour changes.<br><br>3. <b>Optimal decisions are made at the margin</b> — compare the extra (marginal) benefit against the extra (marginal) cost of one more unit."},
+  {cat:"Foundations",q:"What is marginal analysis?",
+   a:"Analysis that compares <b>marginal benefit (MB)</b> — the extra gain from one more unit — against <b>marginal cost (MC)</b> — the extra cost of that unit."+f("Keep doing the activity while  MB \u2265 MC\nStop exactly where  MB = MC")+"<br>Going beyond that point costs more than it gains."},
+  {cat:"Foundations",q:"What is scarcity, and what is a trade-off?",
+   a:"<b>Scarcity</b> = the situation where <b>unlimited wants exceed limited resources</b>. It is the core problem economics studies.<br><br><b>Resources</b> = inputs used to produce goods: natural resources (land, water, minerals), labour, capital, and entrepreneurial ability.<br><br><b>Trade-off</b> = because of scarcity, producing more of one good means producing <b>less of another</b>."},
+  {cat:"Foundations",q:"What is opportunity cost? Give a real example.",
+   a:"The <b>highest-valued alternative</b> you must give up to engage in a chosen activity.<br><br><b>Example:</b> Spending an hour studying instead of working a $25/hr casual job — your opportunity cost is $25 (plus any enjoyment from working).<br><br>Always the best <em>single</em> foregone alternative, not a list of everything you missed."},
+  {cat:"Efficiency",q:"What are the three types of efficiency?",
+   a:"<b>Productive efficiency</b> — a good is produced using the <b>least resources possible</b> (no waste).<br><br><b>Allocative efficiency</b> — production matches consumer preferences; every good produced to where:"+f("Marginal Benefit (MB) = Marginal Cost (MC)")+"<b>Dynamic efficiency</b> — <b>new technology and innovation</b> are adopted over time, improving production capacity into the future."},
+  {cat:"Models",q:"What is an economic model, and what five steps are used to build one?",
+   a:"A <b>simplified version of reality</b> used to analyse real-world situations — like a map that strips away detail to give a useful guide.<br><br>Five steps:<br>1. Decide on <b>assumptions</b>.<br>2. Formulate a <b>testable hypothesis</b>.<br>3. Use <b>economic data</b> to test it.<br>4. <b>Revise</b> the model if it fails.<br>5. <b>Retain</b> the revised model for future questions."},
+  {cat:"Models",q:"Positive analysis vs normative analysis?",
+   a:"<b>Positive</b> = <b>what is</b> — value-free statements checked against facts.<br>Example: \"A 10% sugar tax raises its price.\"<br><br><b>Normative</b> = <b>what ought to be</b> — value judgements that cannot be scientifically tested.<br>Example: \"The government <em>should</em> tax sugar.\"<br><br>Economists keep these clearly separate."},
+  {cat:"Models",q:"Microeconomics vs macroeconomics?",
+   a:"<b>Microeconomics</b> — how individual <b>households and firms</b> make choices, interact in markets, and how government influences them.<br><br><b>Macroeconomics</b> — the <b>economy as a whole</b>: inflation, unemployment, economic growth, and national output (GDP)."},
+  {cat:"Graphs",q:"How do you calculate slope, and how does it work on a curved line?",
+   a:slopeSVG+f("Slope = \u0394y / \u0394x  =  rise / run")+"<b>Positive slope</b> \u2192 line rises left to right (positive relationship).<br><b>Negative slope</b> \u2192 line falls left to right (negative relationship).<br><br>For a <b>curved line</b>, slope changes at every point — measure the slope of the <b>tangent line</b> at that specific point.<br><br>To show a <b>third variable</b> on a 2-D graph, shift the entire curve left or right."},
+  {cat:"PPF",q:"What is the PPF, what does the bowed-out shape mean, and what is economic growth?",
+   a:ppfSVG+"A curve showing the <b>maximum attainable combinations</b> of two goods with available resources.<br><br><b>On the frontier</b> = productively efficient. <b>Inside</b> = inefficient. <b>Outside</b> = unattainable.<br><br>The <b>bowed-out shape</b> = <b>increasing marginal opportunity costs</b> — resources aren't equally suited to both goods, so each extra unit costs progressively more of the other."+ppfGrowthSVG+"<b>Economic growth</b> = expansion of production potential \u2192 the entire PPF <b>shifts outward</b>."},
+  {cat:"Trade",q:"Absolute advantage vs comparative advantage — with the apples/cherries example.",
+   a:"<b>Absolute advantage</b> = produce <b>more</b> of a good using the same resources.<br><b>Comparative advantage</b> = produce a good at a <b>lower opportunity cost</b> than others."+tbl(["","All time \u2192 Apples","All time \u2192 Cherries"],[["You","20 kg","20 kg"],["Neighbour","30 kg","60 kg"]])+"Neighbour has absolute advantage in <b>both</b>. But:"+tbl(["","Cost of 1 kg apples","Cost of 1 kg cherries"],[["You","1 kg cherries","1 kg apples"],["Neighbour","2 kg cherries","0.5 kg apples"]])+"<b>You</b> have comparative advantage in apples; <b>neighbour</b> in cherries."},
+  {cat:"Trade",q:"What are the gains from trade, and what is the core principle?",
+   a:"By specialising in their comparative advantage good and trading, <b>both parties end up with more than they could produce alone</b>."+tbl(["","Your apples","Your cherries","Neighbour apples","Neighbour cherries"],[["Without trade","8 kg","12 kg","9 kg","42 kg"],["With trade","10 kg","15 kg","10 kg","45 kg"],["Gain","+2 kg","+3 kg","+1 kg","+3 kg"]])+"<b>Core principle:</b> trade is based on <b>comparative advantage, not absolute advantage</b>. Even if one party is better at everything, mutual gains still exist."},
+  {cat:"Market",q:"Product markets vs factor markets, and why do property rights matter?",
+   a:"<b>Product markets</b> = markets for finished <b>goods</b> (computers) and <b>services</b> (medical treatment). Households buy; firms sell.<br><br><b>Factor markets</b> = markets for <b>labour, capital, natural resources, and entrepreneurial ability</b>. Firms buy; households sell.<br><br><b>Property rights</b> = the legal right to use, control, and benefit from what you own. Without secure property rights people have no incentive to produce, invest, or trade — markets cannot function properly."}
+];
+
+var deck=cards.map(function(_,i){return i}),pos=0,showing=false,activeCat="All";
+var allCats=["All"].concat(cards.map(function(c){return c.cat}).filter(function(v,i,a){return a.indexOf(v)===i}));
+
+function renderChips(){
+  var el=document.getElementById("chips");el.innerHTML="";
+  allCats.forEach(function(c){
+    var cnt=c==="All"?cards.length:cards.filter(function(x){return x.cat===c}).length;
+    var btn=document.createElement("div");
+    btn.className="chip"+(c===activeCat?" on":"");
+    btn.textContent=c+" ("+cnt+")";
+    btn.onclick=function(){activeCat=c;deck=cards.map(function(_,i){return i}).filter(function(i){return c==="All"||cards[i].cat===c});pos=0;showing=false;renderChips();renderCard();};
+    el.appendChild(btn);
+  });
+}
+
+function badgeStyle(cat){var c=CATS[cat]||["#1e2738","#cbd5e1"];return "background:"+c[0]+";color:"+c[1]}
+
+function renderCard(){
+  var cd=cards[deck[pos]];
+  var bs=badgeStyle(cd.cat);
+  var ansClass="card-a"+(showing?" show":"");
+  var flipLbl=document.querySelector(".nbtn.flip");
+  if(flipLbl){flipLbl.textContent=showing?"Hide Answer":"Show Answer";}
+  document.getElementById("plbl").textContent=(pos+1)+" / "+deck.length;
+  document.getElementById("pbar").style.width=(((pos+1)/deck.length)*100).toFixed(1)+"%";
+  document.getElementById("bPrev").disabled=pos===0;
+  document.getElementById("bNext").disabled=pos===deck.length-1;
+  document.getElementById("main").innerHTML=
+    '<div class="card" onclick="toggleAnswer()">'
+    +'<div class="card-q">'
+    +'<span class="badge" style="'+bs+'">'+cd.cat+'</span>'
+    +'<div class="qtext">'+cd.q+'</div>'
+    +'</div>'
+    +'<div class="qfooter"><span class="qhint">'+(showing?"Tap to hide answer":"Tap to reveal answer")+'</span><span class="qlbl">'+(showing?"Answer":"Question")+'</span></div>'
+    +'<div class="'+ansClass+'">'
+    +'<div class="atext">'+cd.a+'</div>'
+    +'</div>'
+    +'</div>';
+}
+
+function toggleAnswer(){showing=!showing;renderCard();}
+function go(d){if(pos+d>=0&&pos+d<deck.length){pos+=d;showing=false;renderCard();}}
+
+var tx=0;
+document.addEventListener("touchstart",function(e){tx=e.touches[0].clientX;},{passive:true});
+document.addEventListener("touchend",function(e){var dx=e.changedTouches[0].clientX-tx;if(Math.abs(dx)>40){if(dx<0)go(1);else go(-1);}},{passive:true});
+document.addEventListener("keydown",function(e){if(e.key==="ArrowRight")go(1);else if(e.key==="ArrowLeft")go(-1);else if(e.key===" "||e.key==="Enter"){e.preventDefault();toggleAnswer();}});
+
+renderChips();renderCard();
+</script>
+</body>
+</html>

@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0f172a">
+<title>ECO10005 — Week 3</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+:root{--bg:#0f172a;--sur:#1e293b;--sur2:#263348;--bdr:#334155;--tx:#f1f5f9;--mu:#94a3b8;--hi:#64748b;--mono:'Courier New',monospace}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:var(--bg);color:var(--tx);min-height:100vh;display:flex;flex-direction:column}
+.topbar{background:var(--sur);border-bottom:1px solid var(--bdr);padding:14px 16px 12px;position:sticky;top:0;z-index:10}
+.app-title{font-size:16px;font-weight:700;color:var(--tx);margin-bottom:2px}
+.app-sub{font-size:12px;color:var(--mu);margin-bottom:10px}
+.prow{display:flex;align-items:center;gap:10px}
+.ptrack{flex:1;height:5px;background:var(--bdr);border-radius:3px;overflow:hidden}
+.pfill{height:100%;background:#3b82f6;border-radius:3px;transition:width .2s}
+.plbl{font-size:12px;color:var(--mu);min-width:48px;text-align:right}
+.chips{display:flex;gap:6px;overflow-x:auto;padding:10px 16px;background:var(--bg);border-bottom:1px solid var(--bdr);scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex-shrink:0;font-size:12px;padding:6px 14px;border-radius:20px;border:1px solid var(--bdr);background:var(--sur);color:var(--mu);cursor:pointer}
+.chip.on{background:#1d4ed8;color:#fff;border-color:#1d4ed8;font-weight:700}
+.main{flex:1;padding:16px;display:flex;flex-direction:column;gap:14px;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.card{background:var(--sur);border:1px solid var(--bdr);border-radius:16px;overflow:hidden;cursor:pointer}
+.card-q{padding:22px 18px 18px}
+.badge{display:inline-block;font-size:11px;font-weight:700;padding:4px 12px;border-radius:20px;margin-bottom:14px}
+.qtext{font-size:18px;font-weight:700;line-height:1.45;color:var(--tx)}
+.qfooter{display:flex;justify-content:space-between;align-items:center;padding:12px 18px;border-top:1px solid var(--bdr)}
+.qhint{font-size:12px;color:var(--hi)}
+.qlbl{font-size:11px;color:var(--hi);text-transform:uppercase;letter-spacing:.5px}
+.card-a{display:none;padding:18px 18px 20px;border-top:2px solid #1d4ed8;background:var(--sur2)}
+.card-a.show{display:block}
+.atext{font-size:14px;line-height:1.75;color:var(--tx)}
+.atext b{font-weight:700;color:#93c5fd}
+.formula{display:block;background:#0f172a;border:1px solid #334155;border-radius:8px;padding:10px 14px;margin:10px 0;font-family:var(--mono);font-size:13px;color:#67e8f9;white-space:pre-wrap;word-break:break-all}
+.tbl-wrap{overflow-x:auto;margin:10px 0;border-radius:8px;border:1px solid var(--bdr)}
+table{border-collapse:collapse;width:100%;font-size:12px;min-width:240px}
+th{background:#263348;color:var(--mu);font-weight:700;padding:7px 10px;text-align:left;border-bottom:1px solid var(--bdr)}
+td{padding:6px 10px;border-bottom:1px solid var(--bdr);color:var(--tx)}
+tr:last-child td{border-bottom:none}
+tr:nth-child(even) td{background:#1a2437}
+.diag{display:block;margin:12px auto;max-width:100%}
+.navbar{display:flex;gap:8px;padding:12px 16px;padding-bottom:max(12px,env(safe-area-inset-bottom));background:var(--sur);border-top:1px solid var(--bdr);position:sticky;bottom:0}
+.nbtn{flex:1;padding:15px 8px;border-radius:12px;border:1px solid var(--bdr);background:var(--sur2);color:var(--tx);font-size:15px;font-weight:600;cursor:pointer;min-height:54px;-webkit-appearance:none}
+.nbtn:disabled{opacity:.3}
+.nbtn.flip{background:#1d4ed8;border-color:#1d4ed8;color:#fff;flex:1.5}
+</style>
+</head>
+<body>
+<div class="topbar">
+  <div class="app-title">ECO10005 — Week 3</div>
+  <div class="app-sub">Elasticity — demand, supply, revenue &amp; cross-price</div>
+  <div class="prow">
+    <div class="ptrack"><div class="pfill" id="pbar"></div></div>
+    <div class="plbl" id="plbl">1 / 1</div>
+  </div>
+</div>
+<div class="chips" id="chips"></div>
+<div class="main" id="main"></div>
+<div class="navbar">
+  <button class="nbtn" id="bPrev" onclick="go(-1)">&#8592;</button>
+  <button class="nbtn flip" onclick="toggleAnswer()">Show Answer</button>
+  <button class="nbtn" id="bNext" onclick="go(1)">&#8594;</button>
+</div>
+
+<script>
+function f(s){return '<span class="formula">'+s+'</span>'}
+function tbl(hs,rows){return '<div class="tbl-wrap"><table><thead><tr>'+hs.map(function(h){return'<th>'+h+'</th>'}).join('')+'</tr></thead><tbody>'+rows.map(function(r){return'<tr>'+r.map(function(c){return'<td>'+c+'</td>'}).join('')+'</tr>'}).join('')+'</tbody></table></div>'}
+
+var elasticVsInelasticSVG='<svg class="diag" width="100%" viewBox="0 0 300 190" aria-label="Elastic flat curve vs inelastic steep curve"><text x="52" y="12" font-size="11" font-weight="bold" fill="#94a3b8" text-anchor="middle" font-family="sans-serif">Elastic</text><line x1="10" y1="18" x2="10" y2="162" stroke="#334155" stroke-width="1"/><line x1="10" y1="162" x2="105" y2="162" stroke="#334155" stroke-width="1"/><line x1="12" y1="42" x2="100" y2="155" stroke="#3b82f6" stroke-width="2.5"/><text x="102" y="159" font-size="11" fill="#93c5fd" font-family="sans-serif">D</text><text x="57" y="178" font-size="10" fill="#93c5fd" text-anchor="middle" font-family="sans-serif">|Ed| &gt; 1  (flat)</text><text x="210" y="12" font-size="11" font-weight="bold" fill="#94a3b8" text-anchor="middle" font-family="sans-serif">Inelastic</text><line x1="158" y1="18" x2="158" y2="162" stroke="#334155" stroke-width="1"/><line x1="158" y1="162" x2="260" y2="162" stroke="#334155" stroke-width="1"/><line x1="183" y1="28" x2="205" y2="155" stroke="#f87171" stroke-width="2.5"/><text x="207" y="159" font-size="11" fill="#fca5a5" font-family="sans-serif">D</text><text x="210" y="178" font-size="10" fill="#fca5a5" text-anchor="middle" font-family="sans-serif">|Ed| &lt; 1  (steep)</text></svg>';
+
+var polarSVG='<svg class="diag" width="100%" viewBox="0 0 300 185" aria-label="Perfectly elastic horizontal and perfectly inelastic vertical"><text x="57" y="12" font-size="11" font-weight="bold" fill="#94a3b8" text-anchor="middle" font-family="sans-serif">Perfectly elastic</text><line x1="10" y1="18" x2="10" y2="165" stroke="#334155" stroke-width="1"/><line x1="10" y1="165" x2="108" y2="165" stroke="#334155" stroke-width="1"/><line x1="12" y1="85" x2="106" y2="85" stroke="#3b82f6" stroke-width="2.5"/><text x="108" y="89" font-size="11" fill="#93c5fd" font-family="sans-serif">D</text><text x="57" y="180" font-size="10" fill="#93c5fd" text-anchor="middle" font-family="sans-serif">|Ed| = \u221e (horizontal)</text><text x="210" y="12" font-size="11" font-weight="bold" fill="#94a3b8" text-anchor="middle" font-family="sans-serif">Perfectly inelastic</text><line x1="158" y1="18" x2="158" y2="165" stroke="#334155" stroke-width="1"/><line x1="158" y1="165" x2="268" y2="165" stroke="#334155" stroke-width="1"/><line x1="210" y1="20" x2="210" y2="163" stroke="#f87171" stroke-width="2.5"/><text x="213" y="34" font-size="11" fill="#fca5a5" font-family="sans-serif">D</text><text x="210" y="180" font-size="10" fill="#fca5a5" text-anchor="middle" font-family="sans-serif">|Ed| = 0 (vertical)</text></svg>';
+
+var linearSVG='<svg class="diag" width="100%" viewBox="0 0 270 190" aria-label="Linear demand curve elastic top unit elastic middle inelastic bottom"><line x1="30" y1="10" x2="30" y2="170" stroke="#334155" stroke-width="1"/><line x1="30" y1="170" x2="250" y2="170" stroke="#334155" stroke-width="1"/><line x1="40" y1="18" x2="235" y2="168" stroke="#3b82f6" stroke-width="2"/><text x="237" y="172" font-size="11" fill="#93c5fd" font-family="sans-serif">D</text><rect x="32" y="18" width="82" height="58" fill="#1e3a5f" opacity="0.7" rx="4"/><text x="73" y="42" font-size="11" fill="#93c5fd" text-anchor="middle" font-family="sans-serif">Elastic</text><text x="73" y="56" font-size="10" fill="#93c5fd" text-anchor="middle" font-family="sans-serif">|Ed| &gt; 1</text><circle cx="137" cy="93" r="5" fill="#4ade80"/><text x="142" y="88" font-size="10" fill="#86efac" font-family="sans-serif">Unit elastic  |Ed|=1</text><rect x="148" y="118" width="82" height="46" fill="#3d2a07" opacity="0.8" rx="4"/><text x="189" y="138" font-size="11" fill="#fcd34d" text-anchor="middle" font-family="sans-serif">Inelastic</text><text x="189" y="152" font-size="10" fill="#fcd34d" text-anchor="middle" font-family="sans-serif">|Ed| &lt; 1</text><text x="8" y="95" font-size="10" fill="#64748b" transform="rotate(-90,18,95)" font-family="sans-serif">Price</text><text x="140" y="186" font-size="10" fill="#64748b" text-anchor="middle" font-family="sans-serif">Quantity</text></svg>';
+
+var supplyElasticitySVG='<svg class="diag" width="100%" viewBox="0 0 300 185" aria-label="Elastic flat supply vs inelastic steep supply"><text x="52" y="12" font-size="11" font-weight="bold" fill="#94a3b8" text-anchor="middle" font-family="sans-serif">Elastic supply</text><line x1="10" y1="18" x2="10" y2="162" stroke="#334155" stroke-width="1"/><line x1="10" y1="162" x2="108" y2="162" stroke="#334155" stroke-width="1"/><line x1="12" y1="150" x2="100" y2="32" stroke="#34d399" stroke-width="2.5"/><text x="102" y="36" font-size="11" fill="#5eead4" font-family="sans-serif">S</text><text x="57" y="178" font-size="10" fill="#5eead4" text-anchor="middle" font-family="sans-serif">|Es| &gt; 1</text><text x="210" y="12" font-size="11" font-weight="bold" fill="#94a3b8" text-anchor="middle" font-family="sans-serif">Inelastic supply</text><line x1="158" y1="18" x2="158" y2="162" stroke="#334155" stroke-width="1"/><line x1="158" y1="162" x2="268" y2="162" stroke="#334155" stroke-width="1"/><line x1="193" y1="150" x2="210" y2="28" stroke="#f87171" stroke-width="2.5"/><text x="212" y="32" font-size="11" fill="#fca5a5" font-family="sans-serif">S</text><text x="215" y="178" font-size="10" fill="#fca5a5" text-anchor="middle" font-family="sans-serif">|Es| &lt; 1</text></svg>';
+
+var CATS={"Price elasticity of demand":["#1e3a5f","#93c5fd"],"Determinants":["#2e1f5e","#c4b5fd"],"Total revenue":["#0f3d35","#5eead4"],"Cross-price & income":["#4a1f14","#fca5a5"],"Price elasticity of supply":["#3d2a07","#fcd34d"]};
+
+var cards=[
+  {cat:"Price elasticity of demand",q:"What is price elasticity of demand, and what does each category mean?",
+   a:"<b>Price elasticity of demand (Ed)</b> = how responsive quantity demanded is to a change in its own price."+f("Ed = % change in quantity demanded\n     \u00f7 % change in price")+"Always <b>negative</b> — use <b>absolute value |Ed|</b> to compare."+elasticVsInelasticSVG+tbl(["|Ed| value","Type","Meaning"],[["> 1","Elastic","Qty very responsive; flatter curve"],["= 1","Unit elastic","Qty and price change by same %"],["< 1","Inelastic","Qty not very responsive; steeper curve"],["= \u221e","Perfectly elastic","Horizontal \u2014 any price rise kills all sales"],["= 0","Perfectly inelastic","Vertical \u2014 qty never changes"]])},
+  {cat:"Price elasticity of demand",q:"What are the two polar cases of elasticity and how do they look on a graph?",
+   a:polarSVG+"<b>Perfectly elastic (|Ed| = \u221e):</b> horizontal demand curve. Any tiny price increase \u2192 quantity demanded drops to zero. Consumers only buy at one specific price.<br><br><b>Perfectly inelastic (|Ed| = 0):</b> vertical demand curve. Quantity demanded is fixed no matter what price does. Example: life-saving medication with no substitute."},
+  {cat:"Price elasticity of demand",q:"How do you use the midpoint formula? Work through both the cinema and wheat examples.",
+   a:"Use the midpoint formula so the answer is the same whether price rises or falls:"+f("Ed = [(Q\u2082\u2212Q\u2081)/((Q\u2081+Q\u2082)/2)]\n   \u00f7 [(P\u2082\u2212P\u2081)/((P\u2081+P\u2082)/2)]")+"<b>Cinema tickets:</b> price $20\u2192$15, sales 5,000\u21927,000/day.<br>% \u0394Q = 2000/6000 = 0.333<br>% \u0394P = \u22125/17.5 = \u22120.286"+f("Ed = 0.333 / \u22120.286 = \u22121.17\n|Ed| = 1.17 \u2192 ELASTIC")+"<b>Wheat:</b> price $300\u2192$340, qty 24,000\u219222,000.<br>% \u0394Q = \u22122000/23000 = \u22120.0870<br>% \u0394P = 40/320 = 0.125"+f("Ed = \u22120.0870 / 0.125 = \u22120.696\n|Ed| = 0.696 \u2192 INELASTIC")},
+  {cat:"Price elasticity of demand",q:"Why is elasticity not constant along a linear demand curve?",
+   a:linearSVG+"Even on a perfectly straight demand curve, <b>elasticity changes at every point</b> — because elasticity is a ratio of <em>percentages</em>, not absolute changes.<br><br><b>Top of curve</b> (high P, low Q) \u2192 <b>elastic</b> (|Ed| > 1).<br><b>Middle</b> \u2192 <b>unit elastic</b> (|Ed| = 1).<br><b>Bottom</b> (low P, high Q) \u2192 <b>inelastic</b> (|Ed| < 1)."},
+  {cat:"Determinants",q:"What are the five determinants of price elasticity of demand?",
+   a:tbl(["Determinant","More elastic when...","More inelastic when..."],[["Availability of substitutes","Many close substitutes (brands of cereal)","Few/no substitutes (insulin)"],["Time horizon","Long run \u2014 time to adjust habits","Short run \u2014 hard to change quickly"],["Luxury vs necessity","Luxury (designer handbag)","Necessity (bread, water, petrol)"],["Market definition","Narrow (Coca-Cola specifically)","Broad (soft drinks in general)"],["Share of budget","Large share (a car)","Tiny share (salt, matches)"]])+"<br><b>Most important determinant:</b> availability of close substitutes."},
+  {cat:"Total revenue",q:"What is total revenue, and how does elasticity determine what happens when price changes?",
+   a:"<b>Total revenue (TR)</b> = the total funds received by a seller."+f("TR = Price (P) \u00d7 Quantity sold (Q)")+"Example: $15 \u00d7 7,000 tickets = $105,000/day."+tbl(["Elasticity","Price rises \u2192 TR","Price falls \u2192 TR"],[["Elastic  (|Ed| > 1)","Falls \u2193  (qty lost > price gain)","Rises \u2191"],["Unit elastic  (|Ed| = 1)","Unchanged","Unchanged"],["Inelastic  (|Ed| < 1)","Rises \u2191  (qty lost is small)","Falls \u2193"]])+"<b>To increase TR:</b> <b>raise price</b> if demand is inelastic. <b>Cut price</b> if demand is elastic."},
+  {cat:"Cross-price & income",q:"What is cross-price elasticity of demand? What do positive and negative signs mean?",
+   a:"<b>Cross-price elasticity (Exy)</b> = how much qty demanded of good X changes when the price of good Y changes."+f("Exy = % \u0394Qty demanded of X\n    \u00f7 % \u0394Price of Y")+tbl(["Sign of Exy","Relationship","Example"],[["Positive (+)","Substitutes \u2014 higher Y price pushes buyers to X","Coke price rises \u2192 more Pepsi bought"],["Negative (\u2212)","Complements \u2014 higher Y price reduces demand for X","Printer price rises \u2192 less ink bought"],["Zero (0)","Unrelated goods","Tablets and peanut butter"]])},
+  {cat:"Cross-price & income",q:"What is income elasticity of demand? How does it classify goods?",
+   a:"<b>Income elasticity (Ey)</b> = how responsive qty demanded is to a change in income."+f("Ey = % change in quantity demanded\n   \u00f7 % change in income")+tbl(["Ey value","Good type","Example"],[["Positive, < 1","Normal \u2014 necessity","Milk \u2014 demand rises with income, but slowly"],["Positive, > 1","Normal \u2014 luxury","Restaurant meals \u2014 rises faster than income"],["Negative (\u2212)","Inferior good","High-fat mince \u2014 demand falls as income rises"]])+"<b>Key:</b> all luxuries are normal goods, but not all normal goods are luxuries."},
+  {cat:"Price elasticity of supply",q:"What is the price elasticity of supply, its formula, and the five key determinants?",
+   a:"<b>Price elasticity of supply (Es)</b> = how responsive qty supplied is to a change in price."+f("Es = % change in quantity supplied\n   \u00f7 % change in price")+"Always <b>positive</b> \u2014 price and qty supplied move together (law of supply)."+supplyElasticitySVG+tbl(["Determinant","More elastic when..."],[["Time horizon (most important)","Long run \u2014 firms can build capacity"],["Type of industry","Flexible manufacturing processes"],["Availability of inputs","Inputs readily available and cheap"],["Existing spare capacity","Factories below full capacity"],["Inventories held","Large stocks can be released quickly"]])},
+  {cat:"Price elasticity of supply",q:"Two polar cases of supply elasticity, and how supply elasticity affects price when demand shifts.",
+   a:"<b>Perfectly elastic supply (Es = \u221e):</b> horizontal S curve. Firms supply any qty at the given price.<br><b>Perfectly inelastic supply (Es = 0):</b> vertical S curve. Qty fixed \u2014 e.g. Picasso paintings, inner-city land."+tbl(["Es value","Type","S curve shape"],[["= \u221e","Perfectly elastic","Horizontal"],["> 1","Elastic","Relatively flat"],["= 1","Unit elastic","45\u00b0 line from origin"],["< 1","Inelastic","Relatively steep"],["= 0","Perfectly inelastic","Vertical"]])+"<b>When demand increases:</b><br>Elastic supply \u2192 most shows up as <b>higher quantity</b>, small price rise.<br>Inelastic supply \u2192 most shows up as a <b>higher price</b>, small quantity rise."+f("Rule: more inelastic the supply,\nthe bigger the price spike when demand rises.")}
+];
+
+var deck=cards.map(function(_,i){return i}),pos=0,showing=false,activeCat="All";
+var allCats=["All"].concat(cards.map(function(c){return c.cat}).filter(function(v,i,a){return a.indexOf(v)===i}));
+function renderChips(){
+  var el=document.getElementById("chips");el.innerHTML="";
+  allCats.forEach(function(c){
+    var cnt=c==="All"?cards.length:cards.filter(function(x){return x.cat===c}).length;
+    var btn=document.createElement("div");btn.className="chip"+(c===activeCat?" on":"");btn.textContent=c+" ("+cnt+")";
+    btn.onclick=function(){activeCat=c;deck=cards.map(function(_,i){return i}).filter(function(i){return c==="All"||cards[i].cat===c});pos=0;showing=false;renderChips();renderCard();};
+    el.appendChild(btn);
+  });
+}
+function badgeStyle(cat){var c=CATS[cat]||["#1e2738","#cbd5e1"];return "background:"+c[0]+";color:"+c[1]}
+function renderCard(){
+  var cd=cards[deck[pos]];var bs=badgeStyle(cd.cat);
+  var flipLbl=document.querySelector(".nbtn.flip");if(flipLbl)flipLbl.textContent=showing?"Hide Answer":"Show Answer";
+  document.getElementById("plbl").textContent=(pos+1)+" / "+deck.length;
+  document.getElementById("pbar").style.width=(((pos+1)/deck.length)*100).toFixed(1)+"%";
+  document.getElementById("bPrev").disabled=pos===0;document.getElementById("bNext").disabled=pos===deck.length-1;
+  document.getElementById("main").innerHTML='<div class="card" onclick="toggleAnswer()"><div class="card-q"><span class="badge" style="'+bs+'">'+cd.cat+'</span><div class="qtext">'+cd.q+'</div></div><div class="qfooter"><span class="qhint">'+(showing?"Tap to hide":"Tap to reveal answer")+'</span><span class="qlbl">'+(showing?"Answer":"Question")+'</span></div><div class="card-a'+(showing?" show":"")+'"><div class="atext">'+cd.a+'</div></div></div>';
+}
+function toggleAnswer(){showing=!showing;renderCard();}
+function go(d){if(pos+d>=0&&pos+d<deck.length){pos+=d;showing=false;renderCard();}}
+var tx=0;
+document.addEventListener("touchstart",function(e){tx=e.touches[0].clientX;},{passive:true});
+document.addEventListener("touchend",function(e){var dx=e.changedTouches[0].clientX-tx;if(Math.abs(dx)>40){if(dx<0)go(1);else go(-1);}},{passive:true});
+document.addEventListener("keydown",function(e){if(e.key==="ArrowRight")go(1);else if(e.key==="ArrowLeft")go(-1);else if(e.key===" "||e.key==="Enter"){e.preventDefault();toggleAnswer();}});
+renderChips();renderCard();
+</script>
+</body>
+</html>
